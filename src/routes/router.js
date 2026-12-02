@@ -51,11 +51,13 @@ import { handleNetworkRoutes } from './network.js';
 import { handleAssistantRoutes } from './assistant.js';
 import { handleGetConfig, handlePostConfig } from './config.js';
 import { handleScreenRoutes } from './screen.js';
+import { handleClusterRoutes } from './cluster.js';
+import { getCluster } from '../services/cluster.js';
 
 const PUBLIC_DIR = path.resolve('public');
 
 function requiredCapability(urlPath, method) {
-  if (urlPath.startsWith('/api/auth')) return null;
+  if (urlPath.startsWith('/api/auth') || urlPath.startsWith('/api/cluster')) return null;
   if (urlPath.startsWith('/api/screen') || urlPath === '/api/system/screen-view') return 'workstation:control';
   if (urlPath === '/api/command' || urlPath.startsWith('/api/media') || urlPath.includes('/wake') || urlPath.includes('/apps/kill')) return 'workstation:control';
   if (urlPath.startsWith('/api/assistant/vault') || urlPath === '/api/config' && method !== 'GET') return 'secrets:manage';
@@ -670,6 +672,21 @@ export async function handleRequest(req, res) {
   if (urlPath.startsWith('/api/auth')) {
     const handled = await handleAuthRoutes(req, res, urlPath);
     if (handled !== false) return;
+  }
+
+  // 2b. Cluster (peer-signed or owner-authorized inside the handler)
+  if (urlPath.startsWith('/api/cluster')) {
+    const handled = await handleClusterRoutes(req, res, urlPath);
+    if (handled !== false) return;
+  }
+
+  // 2c. Only the master serves the API. Followers keep serving the app shell so a
+  // phone can load the PWA from any node, then point it at the master.
+  {
+    const cl = getCluster();
+    if (cl && cl.role() === 'follower' && urlPath.startsWith('/api/') && !urlPath.startsWith('/api/auth') && urlPath !== '/api/capabilities') {
+      return sendJson(res, 421, { status: 'not-master', error: 'This node is a standby. Use the master.', masterUrl: cl.masterUrl() });
+    }
   }
 
   // 3. Apple iOS Web Clip Profile (.mobileconfig)

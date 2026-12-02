@@ -167,6 +167,24 @@ export async function handlePair(req, res) {
  * GET /api/auth/open?code=...  (loopback only, single use)
  * Standalone first-run login: the code is printed on the host console.
  */
+/**
+ * POST /api/auth/resume  { token }
+ * A paired device that moved to another node (master failover changes the origin, and
+ * cookies do not follow) presents its device token once to get a cookie on the new origin.
+ */
+export async function handleResume(req, res) {
+  const clientIp = getSocketRemoteAddress(req);
+  const rate = checkPairRateLimit(clientIp);
+  if (!rate.allowed) { res.setHeader('Retry-After', String(rate.retryAfter)); return sendJson(res, 429, { status: 'error', error: 'Too many attempts' }); }
+  try {
+    const body = await readJsonBody(req, 16 * 1024);
+    const ctx = await authorize(String(body.token || ''), 'devices:read');
+    if (!ctx) { recordFailedPairAttempt(clientIp); return sendJson(res, 401, { status: 'error', error: 'Unknown or expired device token' }); }
+    res.setHeader('Set-Cookie', `aion_token=${body.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000`);
+    return sendJson(res, 200, { status: 'ok', role: ctx.role, deviceId: ctx.deviceId });
+  } catch (err) { return sendJson(res, 400, { status: 'error', error: err.message }); }
+}
+
 export async function handleOpenWithCode(req, res, url) {
   const code = new URL(req.url, 'http://localhost').searchParams.get('code');
   if (!isLocalhost(req) || !consumeOwnerLoginCode(code)) {
@@ -266,6 +284,7 @@ export async function handleAuthRoutes(req, res, urlPath) {
   if (urlPath === '/api/auth/local-session' && req.method === 'GET') {
     return handleLocalSession(req, res);
   }
+  if (urlPath === '/api/auth/resume' && req.method === 'POST') return handleResume(req, res);
   if (urlPath === '/api/auth/open' && req.method === 'GET') return handleOpenWithCode(req, res);
   if (urlPath === '/api/auth/enroll-owner' && req.method === 'POST') return handleIdentityRequest(req, res, 'enroll-owner');
   if (urlPath === '/api/auth/challenge' && req.method === 'POST') return handleIdentityRequest(req, res, 'challenge');

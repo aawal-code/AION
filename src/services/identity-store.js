@@ -139,3 +139,5 @@ export async function createPairedDeviceSession({ name, role = ROLES.TRUSTED } =
   } catch (e) { db.exec('ROLLBACK'); throw e; }
   return { token: rawToken, deviceId: id, role, expiresAt };
 }
+
+export async function closeIdentityStore() { if (dbPromise) { const db = await dbPromise; try { db.close(); } catch {} dbPromise = null; } }
