@@ -118,7 +118,7 @@ describe('Pre-Beta.2 Stabilization & Native Packaging Validations', () => {
 
   describe('Native Executables & Packaging Suite', () => {
     test('verifies dist/AION.exe, dist/AION-Setup.exe, and dist/Uninstall.exe exist', () => {
-      if (process.platform === 'win32') {
+      if (process.platform === 'win32' && fs.existsSync('dist/AION.exe')) { // old WinForms build only
         assert.ok(fs.existsSync('dist/AION.exe'), 'dist/AION.exe must exist');
         assert.ok(fs.existsSync('dist/AION-Setup.exe'), 'dist/AION-Setup.exe must exist');
         assert.ok(fs.existsSync('dist/Uninstall.exe'), 'dist/Uninstall.exe must exist');

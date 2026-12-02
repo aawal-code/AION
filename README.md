@@ -51,3 +51,14 @@ The asset manifest reserves future screenshot and demo paths. Only genuine, veri
 ## Contributing
 
 Use focused Conventional Commits, keep runtime state and credentials out of Git, run relevant tests, and open reviewed pull requests into `main`. Do not re-enable disabled remote or execution features without their documented security gates.
+
+## One-file install (aion.exe / aion-mac / aion-linux)
+
+Download the file for your system from the GitHub Actions "Build executables" run (artifacts) and run it. It:
+1. copies itself to `%LOCALAPPDATA%\AION` (Windows), `~/Library/Application Support/AION` (Mac) or `~/.local/share/aion` (Linux),
+2. starts the host in the background at every login (Windows: HKCU Run, no admin; Mac: LaunchAgent; Linux: systemd user service),
+3. installs Tailscale if missing (Windows via winget, one admin prompt; Mac/Linux: install from tailscale.com),
+4. opens the app with a one-time owner login link. Run it again any time to get a new link.
+
+Remove: `aion --uninstall` (data stays in the folder above). The exe is unsigned, so Windows SmartScreen shows "More info > Run anyway".
+Build it yourself: `npm i && npm run build:exe`.

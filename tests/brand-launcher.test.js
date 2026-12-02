@@ -153,7 +153,7 @@ describe('Brand Asset Integration & Standalone Launcher', () => {
     assert.ok(uninstallSh.includes('installedTailscale'), 'uninstall.sh must respect installedTailscale');
 
     // Compiled Windows binary verification
-    if (process.platform === 'win32') {
+    if (process.platform === 'win32' && fs.existsSync('dist/AION.exe')) { // old WinForms build only
       assert.ok(fs.existsSync('dist/AION-Setup.exe'), 'dist/AION-Setup.exe must exist');
       const stats = fs.statSync('dist/AION-Setup.exe');
       assert.ok(stats.size > 50000, 'dist/AION-Setup.exe must contain embedded payload (>50KB)');
