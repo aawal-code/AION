@@ -10,7 +10,7 @@ import path from 'path';
 import fs from 'fs';
 import os from 'os';
 import { fileURLToPath, pathToFileURL } from 'url';
-import { spawn } from 'child_process';
+import { spawn } from './utils/proc.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

@@ -7,7 +7,7 @@ import { executeWorkstationCommand } from './os.js';
 import { controlMedia, getMediaStatus } from './media.js';
 import { killAppGroup } from './process-manager.js';
 import { getScreenSnapshot } from './screen-control.js';
-import { exec } from 'child_process';
+import { exec } from '../utils/proc.js';
 import { logEvent } from './sse.js';
 
 const IS_WIN = process.platform === 'win32';

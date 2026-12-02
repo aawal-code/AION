@@ -1,5 +1,5 @@
 import path from 'path';
-import { exec, spawn } from 'child_process';
+import { exec, spawn } from '../utils/proc.js';
 import { logEvent } from './sse.js';
 
 const IS_WIN = process.platform === 'win32';

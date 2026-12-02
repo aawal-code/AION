@@ -3,7 +3,7 @@
  * Zero runtime dependencies, native Windows Forms/GDI+ capture and input synthesis.
  */
 
-import { exec } from 'child_process';
+import { exec } from '../utils/proc.js';
 import { getScreenViewStatus } from './screen-view.js';
 import { logEvent } from './sse.js';
 

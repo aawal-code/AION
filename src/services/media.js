@@ -6,7 +6,7 @@
  */
 
 import os from 'os';
-import { spawn } from 'child_process';
+import { spawn } from '../utils/proc.js';
 
 const IS_WINDOWS = os.platform() === 'win32';
 const IS_LINUX = os.platform() === 'linux';

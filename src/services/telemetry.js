@@ -1,7 +1,7 @@
 import os from 'os';
 import fs from 'fs';
 import path from 'path';
-import { exec } from 'child_process';
+import { exec } from '../utils/proc.js';
 import { logEvent } from './sse.js';
 
 const DATA_DIR = path.resolve('data');

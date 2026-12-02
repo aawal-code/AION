@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process';
+import { spawn } from '../utils/proc.js';
 import path from 'node:path';
 import { logEvent } from './sse.js';
 import { addMessage } from './assistant-db.js';

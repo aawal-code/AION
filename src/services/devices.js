@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
-import { exec } from 'child_process';
+import { exec } from '../utils/proc.js';
 import { logEvent } from './sse.js';
 import { getWolStatus } from './wol.js';
 import { getSyncStatus } from './syncthing.js';

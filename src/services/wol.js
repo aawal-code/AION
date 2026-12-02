@@ -1,6 +1,6 @@
 import dgram from 'dgram';
 import os from 'os';
-import { exec } from 'child_process';
+import { exec } from '../utils/proc.js';
 import { logEvent } from './sse.js';
 
 const IS_WIN = process.platform === 'win32';

@@ -1,6 +1,6 @@
 import os from 'os';
 import http from 'http';
-import { execFile } from 'child_process';
+import { execFile } from '../utils/proc.js';
 import { getGroupedApps, killAppGroup } from '../services/process-manager.js';
 import { getSystemTelemetry, getLaptopModeState, setLaptopMode, pollLaptopMode } from '../services/telemetry.js';
 import { getWolStatus } from '../services/wol.js';

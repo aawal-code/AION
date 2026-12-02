@@ -1,4 +1,4 @@
-import { exec } from 'child_process';
+import { exec } from '../utils/proc.js';
 import os from 'os';
 import { logEvent } from './sse.js';
 

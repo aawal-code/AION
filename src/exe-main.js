@@ -7,6 +7,7 @@ import path from 'path';
 import os from 'os';
 import http from 'http';
 import { spawn, spawnSync } from 'child_process';
+import * as sea from 'node:sea';
 
 const PORT = parseInt(process.env.PORT, 10) || 5050;
 const WIN = process.platform === 'win32';
@@ -110,7 +111,40 @@ function stopDaemon() {
   else run('pkill', ['-f', `${INSTALLED_EXE} --daemon`]);
 }
 
-function openApp(url) {
+// The native window binary for this OS is embedded as a SEA asset at build time.
+// Extract it once per version so the app opens in its own window (no browser).
+function extractWindowBinary() {
+  try {
+    if (!sea.isSea || !sea.isSea()) return null;
+    const name = WIN ? 'aion-window.exe' : 'aion-window';
+    const keys = sea.getAssetKeys().filter((k) => k.startsWith('window/'));
+    if (!keys.includes(`window/${name}`)) return null;
+    const dir = path.join(HOME, 'bin');
+    fs.mkdirSync(dir, { recursive: true });
+    for (const key of keys) {
+      fs.writeFileSync(path.join(dir, path.basename(key)), Buffer.from(sea.getAsset(key)));
+    }
+    const p = path.join(dir, name);
+    if (!WIN) fs.chmodSync(p, 0o755);
+    return p;
+  } catch (e) { log(`window extract failed: ${e.message}`); return null; }
+}
+
+function hasWebView2Runtime() {
+  const id = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+  for (const root of ['HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\EdgeUpdate\\Clients', 'HKLM\\SOFTWARE\\Microsoft\\EdgeUpdate\\Clients', 'HKCU\\SOFTWARE\\Microsoft\\EdgeUpdate\\Clients']) {
+    if (run('reg', ['query', `${root}\\${id}`, '/v', 'pv']).status === 0) return true;
+  }
+  return false;
+}
+
+function hasWebKitGtk() {
+  return run('sh', ['-c', 'ldconfig -p 2>/dev/null | grep -q libwebkit2gtk-4.1']).status === 0;
+}
+
+let windowBinary = null;
+
+function openInBrowser(url) {
   const browsers = WIN ? [
     path.join(process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
     path.join(process.env.ProgramFiles || 'C:\\Program Files', 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
@@ -122,6 +156,17 @@ function openApp(url) {
   }
   if (WIN) spawn('cmd', ['/c', 'start', '', url], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
   else spawn(MAC ? 'open' : 'xdg-open', [url], { detached: true, stdio: 'ignore' }).unref();
+}
+
+function openApp(url) {
+  if (windowBinary) {
+    log(`opening native window: ${windowBinary}`);
+    const child = spawn(windowBinary, [url], { detached: true, stdio: 'ignore', windowsHide: true });
+    child.on('error', (e) => { log(`native window failed: ${e.message}`); openInBrowser(url); });
+    child.unref();
+    return;
+  }
+  openInBrowser(url);
 }
 
 async function waitForLoginLink(ms = 15000) {
@@ -150,6 +195,9 @@ async function setup() {
   registerStartup();
   startDaemon();
   ensureTailscale();
+  windowBinary = extractWindowBinary();
+  if (windowBinary && WIN && !hasWebView2Runtime()) { log('WebView2 runtime missing, using browser'); windowBinary = null; }
+  if (windowBinary && !WIN && !MAC && !hasWebKitGtk()) { log('webkit2gtk missing, using browser'); windowBinary = null; }
   openApp(await waitForLoginLink());
 }
 

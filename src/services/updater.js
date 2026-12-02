@@ -1,7 +1,7 @@
 import https from 'https';
 import fs from 'fs';
 import path from 'path';
-import { exec, spawn } from 'child_process';
+import { exec, spawn } from '../utils/proc.js';
 import { logEvent } from './sse.js';
 
 const GITHUB_REPO = 'aawal-code/AION';

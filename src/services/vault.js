@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import os from 'node:os';
-import { exec } from 'node:child_process';
+import { exec } from '../utils/proc.js';
 import { logEvent } from './sse.js';
 
 const DATA_DIR = path.resolve('data');
