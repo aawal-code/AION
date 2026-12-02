@@ -230,7 +230,7 @@ describe('Pre-Beta.2 Production Hardening & Architecture Verification', () => {
   });
 
   describe('Native Executables Suite Verification', () => {
-    it('verifies dist/AION.exe, dist/Uninstall.exe, and dist/AION-Setup.exe are compiled', () => {
+    it('verifies dist/AION.exe, dist/Uninstall.exe, and dist/AION-Setup.exe are compiled', { skip: !fs.existsSync(path.resolve('dist/AION.exe')) && 'dist/ not built (Windows build only)' }, () => {
       assert.ok(fs.existsSync(path.resolve('dist/AION.exe')), 'dist/AION.exe must exist');
       assert.ok(fs.existsSync(path.resolve('dist/Uninstall.exe')), 'dist/Uninstall.exe must exist');
       assert.ok(fs.existsSync(path.resolve('dist/AION-Setup.exe')), 'dist/AION-Setup.exe must exist');

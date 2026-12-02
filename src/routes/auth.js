@@ -10,6 +10,9 @@ import {
   resetPairRateLimit,
   getRollingPinInfo,
   getPairingPin,
+  verifyPin,
+  consumeOwnerLoginCode,
+  getLocalSessionSecret,
   regeneratePairingPin,
   pairDevice,
   getTrustedDevices,
@@ -17,7 +20,7 @@ import {
 } from '../services/auth.js';
 import { removeDeviceFromRegistry } from '../services/devices.js';
 import { logEvent } from '../services/sse.js';
-import { enrollInitialOwner, createDevice, createChallenge, authenticateChallenge, recoverOwner, listDevices, revokeDevice as revokeIdentityDevice, authorize } from '../services/identity-store.js';
+import { createPairedDeviceSession, enrollInitialOwner, createDevice, createChallenge, authenticateChallenge, recoverOwner, listDevices, revokeDevice as revokeIdentityDevice, authorize } from '../services/identity-store.js';
 
 /**
  * Utility to read and parse JSON body with payload size guard
@@ -132,51 +135,46 @@ export async function handleGetAuthStatus(req, res) {
  * Enforces rate limiting per IP (5 failed attempts per 60s)
  */
 export async function handlePair(req, res) {
-  return sendJson(res, 410, { status: 'disabled', error: 'PIN pairing is retired. Use device-key enrollment.' });
-  /* try {
+  try {
     const clientIp = getSocketRemoteAddress(req);
     const rateCheck = checkPairRateLimit(clientIp);
     if (!rateCheck.allowed) {
       res.setHeader('Retry-After', String(rateCheck.retryAfter));
       return sendJson(res, 429, {
         status: 'error',
-        error: `Too many failed pairing attempts. Please retry after ${rateCheck.retryAfter} seconds.`,
+        error: `Too many failed pairing attempts. Retry after ${rateCheck.retryAfter} seconds.`,
         retryAfter: rateCheck.retryAfter,
       });
     }
-
     const body = await readJsonBody(req, 64 * 1024);
-    const userAgent = req.headers?.['user-agent'] || '';
-
-    const result = pairDevice({
-      pin: body.pin,
-      deviceName: body.deviceName,
-      userAgent,
-      ip: clientIp,
-      remember: body.remember !== false,
-    });
-
-    if (!result.success) {
+    if (!verifyPin(body.pin)) {
       recordFailedPairAttempt(clientIp);
-      return sendJson(res, 401, { status: 'error', error: result.error });
+      return sendJson(res, 401, { status: 'error', error: 'Invalid pairing PIN' });
     }
-
     resetPairRateLimit(clientIp);
-
-    // Set persistent secure cookie
-    res.setHeader(
-      'Set-Cookie',
-      `aion_token=${result.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800`
-    );
-
-    return sendJson(res, 200, {
-      status: 'ok',
-      ...result,
-    });
+    const session = await createPairedDeviceSession({ name: body.deviceName, role: 'trusted' });
+    // Single-use: the code that just paired a device is retired immediately.
+    regeneratePairingPin();
+    res.setHeader('Set-Cookie', `aion_token=${session.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000`);
+    return sendJson(res, 200, { status: 'ok', success: true, token: session.token, deviceId: session.deviceId, role: session.role, expiresAt: session.expiresAt, message: 'Paired successfully' });
   } catch (err) {
     logEvent('ERROR', `Pairing error: ${err.message}`);
     return sendJson(res, 500, { status: 'error', error: err.message });
-  } */
+  }
+}
+
+/**
+ * GET /api/auth/open?code=...  (loopback only, single use)
+ * Standalone first-run login: the code is printed on the host console.
+ */
+export async function handleOpenWithCode(req, res, url) {
+  const code = new URL(req.url, 'http://localhost').searchParams.get('code');
+  if (!isLocalhost(req) || !consumeOwnerLoginCode(code)) {
+    return sendJson(res, 401, { status: 'error', error: 'Invalid, expired or already used login link' });
+  }
+  res.setHeader('Set-Cookie', `aion_token=${getLocalSessionSecret()}; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800`);
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.end('<!doctype html><meta charset="utf-8"><script>location.replace("/")</script>');
 }
 
 async function handleIdentityRequest(req, res, action) {
@@ -214,7 +212,7 @@ export async function handleGetDevices(req, res) {
   if (!context) {
     return sendJson(res, 401, { status: 'error', error: 'Authentication required' });
   }
-  const devices = await listDevices();
+  const devices = [...(await listDevices()), ...getTrustedDevices()];
   return sendJson(res, 200, { status: 'ok', count: devices.length, devices });
 }
 
@@ -233,7 +231,8 @@ export async function handleRevokeDevice(req, res, deviceId) {
   }
 
   try {
-    await revokeIdentityDevice(deviceId, context);
+    const legacy = revokeDevice(deviceId);
+    if (!legacy) await revokeIdentityDevice(deviceId, context);
     removeDeviceFromRegistry(deviceId);
     return sendJson(res, 200, { status: 'ok', success: true, message: 'Device revoked' });
   } catch (err) { return sendJson(res, 400, { status: 'error', error: err.message }); }
@@ -267,6 +266,7 @@ export async function handleAuthRoutes(req, res, urlPath) {
   if (urlPath === '/api/auth/local-session' && req.method === 'GET') {
     return handleLocalSession(req, res);
   }
+  if (urlPath === '/api/auth/open' && req.method === 'GET') return handleOpenWithCode(req, res);
   if (urlPath === '/api/auth/enroll-owner' && req.method === 'POST') return handleIdentityRequest(req, res, 'enroll-owner');
   if (urlPath === '/api/auth/challenge' && req.method === 'POST') return handleIdentityRequest(req, res, 'challenge');
   if (urlPath === '/api/auth/authenticate' && req.method === 'POST') return handleIdentityRequest(req, res, 'authenticate');

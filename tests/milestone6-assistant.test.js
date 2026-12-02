@@ -308,26 +308,15 @@ describe('Milestone 6: The Assistant Workspace & CLI Integration', () => {
       assert.ok(data.assistantMessage.content.includes('Plan') || data.assistantMessage.content.includes('Milestone') || data.assistantMessage.content.includes('Requirements'));
     });
 
-    test('POST /api/assistant/chat in Execute mode streams SSE events (start, stdout, exit)', async () => {
+    test('POST /api/assistant/chat in Execute mode stays disabled until a sandboxed runner ships', async () => {
       const res = await fetch(`${baseUrl}/api/assistant/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          prompt: 'Testing SSE Stream',
-          mode: 'execute',
-          projectId: 'aion',
-          customCommand: 'node -e "console.log(\'SSE_LINE_1\'); console.log(\'SSE_LINE_2\');"',
-        }),
+        body: JSON.stringify({ prompt: 'Testing', mode: 'execute', projectId: 'aion', customCommand: 'node -e "1"' }),
       });
-
-      assert.equal(res.status, 200);
-      assert.match(res.headers.get('content-type'), /text\/event-stream/);
-
-      const text = await res.text();
-      assert.ok(text.includes('event: start'), 'Must emit start event');
-      assert.ok(text.includes('event: stdout'), 'Must emit stdout event');
-      assert.ok(text.includes('SSE_LINE_1'), 'Must stream stdout content');
-      assert.ok(text.includes('event: exit'), 'Must emit exit event');
+      assert.equal(res.status, 503);
+      const data = await res.json();
+      assert.equal(data.status, 'disabled');
     });
 
     test('GET and POST /api/assistant/vault manage keys securely', async () => {

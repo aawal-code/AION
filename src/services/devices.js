@@ -326,6 +326,17 @@ export async function getDevicesList() {
     }
   }
 
+  // Phones/PWAs that only report telemetry (no Tailscale entry, not yet in the registry)
+  for (const [tid, telem] of deviceTelemetryStore.entries()) {
+    if (!deviceMap.has(tid) && telem?.updatedAt) {
+      deviceMap.set(tid, {
+        id: tid, name: tid, type: 'phone', os: 'Unknown', isLocal: false, online: false,
+        mac: '', lanIp: '', tailscaleIp: '', wolSupported: false, wolEnabled: false,
+        verified: false, source: 'telemetry',
+      });
+    }
+  }
+
   const allDevices = Array.from(deviceMap.values()).map((dev) => {
     const telem = getDeviceTelemetry(dev.id);
     const updatedDev = { ...dev, telemetry: telem };

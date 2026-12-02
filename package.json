@@ -4,7 +4,7 @@
   "description": "Autonomous Interactive Operations Node",
   "type": "module",
   "scripts": {
-    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "test": "node --import ./tests/setup-auth.js --test --test-concurrency=1 tests/*.test.js",
     "start": "node src/server.js",
     "build:win": "powershell -ExecutionPolicy Bypass -File scripts/win/build-win-exe.ps1",
     "package": "powershell -ExecutionPolicy Bypass -File scripts/win/build-win-exe.ps1"

@@ -510,3 +510,26 @@ export function _setRollingPinStateForTests({ currentPin, expiresAt, previousPin
   store.pin = store.currentPin;
   saveStore(store);
 }
+
+// ---------------------------------------------------------------------------
+// First-run owner login for standalone (non-native-shell) hosts.
+// `npm start` / a system service prints a single-use, short-lived link that only
+// works from the host machine itself and sets the owner session cookie.
+// ---------------------------------------------------------------------------
+const OWNER_CODE_TTL_MS = 10 * 60 * 1000;
+let ownerLogin = null;
+
+export function issueOwnerLoginCode(now = Date.now()) {
+  ownerLogin = { code: crypto.randomBytes(18).toString('base64url'), expiresAt: now + OWNER_CODE_TTL_MS };
+  return ownerLogin.code;
+}
+
+export function consumeOwnerLoginCode(code, now = Date.now()) {
+  if (!ownerLogin || typeof code !== 'string' || now > ownerLogin.expiresAt) return false;
+  const a = Buffer.from(code), b = Buffer.from(ownerLogin.code);
+  const ok = a.length === b.length && crypto.timingSafeEqual(a, b);
+  if (ok) ownerLogin = null; // single use
+  return ok;
+}
+
+export function getLocalSessionSecret() { return hasLocalAuthSecret() ? LOCAL_AUTH_SECRET : null; }

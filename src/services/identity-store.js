@@ -11,7 +11,7 @@ let dbPromise;
 export const ROLES = Object.freeze({ OWNER: 'owner', TRUSTED: 'trusted', LIMITED: 'limited' });
 const ROLE_CAPABILITIES = Object.freeze({
   owner: new Set(['*']),
-  trusted: new Set(['system:read', 'devices:read', 'conversation:read', 'conversation:write']),
+  trusted: new Set(['system:read', 'devices:read', 'devices:manage', 'conversation:read', 'conversation:write', 'cluster:read']),
   limited: new Set(['devices:read']),
 });
 
@@ -114,3 +114,28 @@ export async function revokeDevice(deviceId, actor) { if (!actor || actor.role !
 export async function listDevices() { const db = await getDb(); return db.prepare('SELECT id,name,role,created_at,revoked_at FROM devices ORDER BY created_at').all(); }
 export async function recoverOwner({ recoveryKey, name, publicKey }) { const db = await getDb(); const key = validatePublicKey(publicKey); const record = db.prepare('SELECT * FROM recovery_keys WHERE id=1 AND invalidated_at IS NULL').get(); const expected = record ? Buffer.from(record.verifier) : Buffer.alloc(0); const supplied = record ? Buffer.from(recoveryVerifier(recoveryKey, record.salt)) : Buffer.alloc(1); if (!record || expected.length !== supplied.length || !crypto.timingSafeEqual(expected, supplied)) throw new Error('Recovery key invalid'); const next = token(32), salt = token(16), id = crypto.randomUUID(); db.exec('BEGIN IMMEDIATE'); try { db.prepare("UPDATE devices SET revoked_at=? WHERE role='owner' AND revoked_at IS NULL").run(now()); db.prepare("UPDATE sessions SET revoked_at=? WHERE device_id IN (SELECT id FROM devices WHERE role='owner') AND revoked_at IS NULL").run(now()); db.prepare('INSERT INTO devices(id,name,public_key,role,created_at,revoked_at) VALUES (?,?,?,?,?,NULL)').run(id, String(name || 'Recovered Owner').slice(0,120), key, ROLES.OWNER, now()); db.prepare('UPDATE recovery_keys SET salt=?, verifier=?, rotated_at=? WHERE id=1').run(salt, recoveryVerifier(next,salt),now()); audit(db,'owner.recovered',id,{}); db.exec('COMMIT'); return { deviceId:id, recoveryKey:next }; } catch(e) { db.exec('ROLLBACK'); throw e; } }
 export async function resetIdentityStoreForTests() { if (dbPromise) { const db = await dbPromise; db.close(); dbPromise = null; } }
+
+const PAIRED_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Creates a device + long-lived session for a client that proved it holds the
+ * owner-displayed pairing code (phones/PWAs that cannot use a native key store).
+ * The device row gets a non-key placeholder, so it can never pass key challenges.
+ */
+export async function createPairedDeviceSession({ name, role = ROLES.TRUSTED } = {}) {
+  if (role !== ROLES.TRUSTED && role !== ROLES.LIMITED) throw new Error('Invalid role for PIN pairing');
+  const db = await getDb();
+  const id = crypto.randomUUID();
+  const rawToken = token(32);
+  const expiresAt = new Date(Date.now() + PAIRED_SESSION_TTL_MS).toISOString();
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    db.prepare('INSERT INTO devices(id,name,public_key,role,created_at,revoked_at) VALUES (?,?,?,?,?,NULL)')
+      .run(id, String(name || 'Paired device').slice(0, 120), `pin-paired:${id}`, role, now());
+    db.prepare('INSERT INTO sessions(id,device_id,token_hash,created_at,expires_at,revoked_at) VALUES (?,?,?,?,?,NULL)')
+      .run(crypto.randomUUID(), id, digest(rawToken), now(), expiresAt);
+    audit(db, 'device.paired', id, { role });
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+  return { token: rawToken, deviceId: id, role, expiresAt };
+}

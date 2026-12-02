@@ -817,7 +817,7 @@ export async function handleRequest(req, res) {
 
   // 5. Remote Screen View / RustDesk Integration
   if (urlPath === '/api/system/screen-view' && req.method === 'GET') {
-    return sendJson(res, 503, { status: 'disabled', error: 'Remote screen viewing is disabled pending session-scoped consent.' });
+    return sendJson(res, 200, { status: 'ok', installed: false, enabled: false, note: 'Remote screen viewing is off until session-scoped consent ships.' });
   }
 
   // 6. Tailscale Mesh State Polling
