@@ -7,12 +7,15 @@
     "test": "node --import ./tests/setup-auth.js --test --test-concurrency=1 tests/*.test.js",
     "start": "node src/server.js",
     "build:win": "powershell -ExecutionPolicy Bypass -File scripts/win/build-win-exe.ps1",
-    "package": "powershell -ExecutionPolicy Bypass -File scripts/win/build-win-exe.ps1"
+    "package": "powershell -ExecutionPolicy Bypass -File scripts/win/build-win-exe.ps1",
+    "build:exe": "node scripts/build-exe.mjs"
   },
   "engines": {
     "node": ">=20.0.0"
   },
   "devDependencies": {
-    "playwright": "^1.65.1"
+    "esbuild": "^0.28.2",
+    "playwright": "^1.65.1",
+    "postject": "^1.0.0-alpha.6"
   }
 }

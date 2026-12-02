@@ -48,3 +48,4 @@ data/*
 # Local analysis metadata; not part of the application source baseline.
 AUDIT_REPORT.md
 skills-lock.json
+dist/

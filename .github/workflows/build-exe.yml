@@ -1,0 +1,36 @@
+name: Build executables
+on:
+  push:
+    branches: ['feat/**', main]
+    tags: ['v*']
+  workflow_dispatch:
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, target: win, file: aion.exe }
+          - { os: macos-latest, target: mac, file: aion-mac }
+          - { os: ubuntu-latest, target: linux, file: aion-linux }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts || npm install --ignore-scripts
+      - run: node scripts/build-exe.mjs --target ${{ matrix.target }}
+      - name: Smoke test (starts the host, loads the app)
+        shell: bash
+        run: |
+          export AION_HOME="$RUNNER_TEMP/aion-home" PORT=5090
+          mkdir -p "$AION_HOME"
+          ./dist/${{ matrix.file }} --daemon &
+          sleep 8
+          curl -fsS -o /dev/null -w "index %{http_code}\n" http://127.0.0.1:5090/
+          curl -fsS -o /dev/null http://127.0.0.1:5090/sw.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: dist/${{ matrix.file }}

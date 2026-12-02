@@ -1,4 +1,5 @@
 import fs from 'fs';
+import { readAsset } from '../utils/assets.js';
 import path from 'path';
 import crypto from 'crypto';
 import { handleSseConnection, logEvent } from '../services/sse.js';
@@ -55,6 +56,7 @@ import { handleClusterRoutes } from './cluster.js';
 import { getCluster } from '../services/cluster.js';
 
 const PUBLIC_DIR = path.resolve('public');
+const readPublicAsset = (rel) => readAsset('public/' + rel.split(path.sep).join('/'));
 
 function requiredCapability(urlPath, method) {
   if (urlPath.startsWith('/api/auth') || urlPath.startsWith('/api/cluster')) return null;
@@ -149,14 +151,15 @@ function generateMobileConfig(host, theme = 'dark', targetUrlOverride = null) {
 
   let iconBase64 = '';
   const iconCandidates = [
-    path.resolve(`public/brand/apple-touch-icon-${theme}.png`),
-    path.resolve('public/brand/apple-touch-icon.png'),
-    path.resolve('public/brand/icon-192.png'),
-    path.resolve('public/apple-touch-icon.png'),
+    `public/brand/apple-touch-icon-${theme}.png`,
+    'public/brand/apple-touch-icon.png',
+    'public/brand/icon-192.png',
+    'public/apple-touch-icon.png',
   ];
   for (const cand of iconCandidates) {
-    if (fs.existsSync(cand)) {
-      iconBase64 = fs.readFileSync(cand).toString('base64');
+    const buf = readAsset(cand);
+    if (buf) {
+      iconBase64 = buf.toString('base64');
       break;
     }
   }
@@ -1202,35 +1205,34 @@ export async function handleRequest(req, res) {
       return sendText(res, 403, 'Forbidden');
     }
 
-    fs.stat(safePath, (err, stats) => {
-      if (err || !stats.isFile()) {
-        return sendJson(res, 404, { status: 'error', error: 'Not Found' });
-      }
+    const body = readPublicAsset(rel);
+    if (!body) {
+      return sendJson(res, 404, { status: 'error', error: 'Not Found' });
+    }
 
-      const ext = path.extname(safePath).toLowerCase();
-      let contentType = MIME_TYPES[ext] || 'application/octet-stream';
-      if (path.basename(safePath) === 'manifest.json') {
-        contentType = 'application/manifest+json; charset=utf-8';
-      }
-      const headers = { 'Content-Type': contentType };
+    const ext = path.extname(safePath).toLowerCase();
+    let contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    if (path.basename(safePath) === 'manifest.json') {
+      contentType = 'application/manifest+json; charset=utf-8';
+    }
+    const headers = { 'Content-Type': contentType, 'Content-Length': body.length };
 
-      // Ensure fresh UI assets with no-cache revalidation
-      if (['.html', '.js', '.css'].includes(ext) || path.basename(safePath) === 'index.html') {
-        headers['Cache-Control'] = 'no-cache';
-      }
+    // Ensure fresh UI assets with no-cache revalidation
+    if (['.html', '.js', '.css'].includes(ext) || path.basename(safePath) === 'index.html') {
+      headers['Cache-Control'] = 'no-cache';
+    }
 
-      // Dedicated Service Worker & Manifest headers to prevent iOS Safari caching lock
-      const baseName = path.basename(safePath);
-      if (baseName === 'sw.js' || baseName === 'manifest.json') {
-        headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0';
-        if (baseName === 'sw.js') {
-          headers['Service-Worker-Allowed'] = '/';
-        }
+    // Dedicated Service Worker & Manifest headers to prevent iOS Safari caching lock
+    const baseName = path.basename(safePath);
+    if (baseName === 'sw.js' || baseName === 'manifest.json') {
+      headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0';
+      if (baseName === 'sw.js') {
+        headers['Service-Worker-Allowed'] = '/';
       }
+    }
 
-      res.writeHead(200, headers);
-      fs.createReadStream(safePath).pipe(res);
-    });
+    res.writeHead(200, headers);
+    res.end(body);
     return;
   }
 
