@@ -81,9 +81,9 @@ describe('Modular Frontend Architecture & Static Routing', () => {
     }
   });
 
-  test('verifies Service Worker v3 and network-first configuration', () => {
+  test('verifies Service Worker v4 and network-first configuration', () => {
     const sw = fs.readFileSync('public/sw.js', 'utf8');
-    assert.ok(sw.includes('aion-shell-v3'), 'Service Worker must use aion-shell-v3 cache');
+    assert.ok(sw.includes('aion-shell-v4'), 'Service Worker must use aion-shell-v4 cache');
     assert.ok(sw.includes('/js/media.js'), 'Service Worker must cache media.js in shell assets');
     assert.ok(sw.includes('fetch(event.request)'), 'Network-first fetch strategy');
     assert.ok(sw.includes('caches.delete'), 'Purges older caches on activate');

@@ -110,13 +110,19 @@ export async function handleLocalSession(req, res) {
  */
 export async function handleGetAuthStatus(req, res) {
   try {
-    const authed = isAuthenticated(req);
-    const local = isLocalhost(req);
+    let authed = isAuthenticated(req);
+    let role = authed ? 'owner' : null;
+    if (!authed) {
+      const ctx = await authorize(extractToken(req), 'devices:read');
+      if (ctx) { authed = true; role = ctx.role; }
+    }
+    const local = isLocalhost(req) && authed;
     const pinInfo = local ? getRollingPinInfo() : null;
 
     return sendJson(res, 200, {
       status: 'ok',
       authenticated: authed,
+      role,
       isLocalhost: local,
       pin: pinInfo ? pinInfo.currentPin : undefined,
       currentPin: pinInfo ? pinInfo.currentPin : undefined,

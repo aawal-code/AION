@@ -4,7 +4,7 @@
  * API requests (/api/*) are strictly network-first/bypassed
  */
 
-const CACHE_NAME = 'aion-shell-v3';
+const CACHE_NAME = 'aion-shell-v4';
 const SHELL_ASSETS = [
   '/',
   'index.html',
@@ -34,6 +34,7 @@ const SHELL_ASSETS = [
   '/js/i18n.js',
   '/js/state.js',
   '/js/app.js',
+  '/js/cluster.js',
 ];
 
 self.addEventListener('install', (event) => {
