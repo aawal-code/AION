@@ -14,10 +14,16 @@ await build({ entryPoints: ['src/exe-main.js'], bundle: true, platform: 'node', 
 const assets = {};
 (function walk(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); f.isDirectory() ? walk(p) : (assets[p.split(path.sep).join('/')] = path.resolve(p)); } })('public');
 // Embed the native window binary for this OS (built by CI into dist/window/) so the single exe stays one file.
+// Walk recursively (dotnet puts WebView2Loader.dll under runtimes/), keep only executables/DLLs, keyed by basename.
 if (fs.existsSync('dist/window')) {
-  for (const f of fs.readdirSync('dist/window')) {
-    assets[`window/${f}`] = path.resolve('dist/window', f);
-  }
+  (function walkWin(d) {
+    for (const f of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, f.name);
+      if (f.isDirectory()) { walkWin(p); continue; }
+      if (!/\.(exe|dll)$/i.test(f.name)) continue;
+      assets[`window/${f.name}`] = path.resolve(p);
+    }
+  })('dist/window');
 }
 fs.writeFileSync('dist/sea-config.json', JSON.stringify({ main: 'dist/aion.cjs', output: 'dist/sea.blob', disableExperimentalSEAWarning: true, useCodeCache: false, execArgv: ['--max-semi-space-size=1', '--max-old-space-size=64', '--single-threaded-gc'], assets }));
 execFileSync(process.execPath, ['--experimental-sea-config', 'dist/sea-config.json'], { stdio: 'inherit' });

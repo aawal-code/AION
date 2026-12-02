@@ -36,7 +36,7 @@ jobs:
         run: |
           sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev
           mkdir -p dist/window
-          gcc -O2 $(pkg-config --cflags --libs gtk+-3.0 webkit2gtk-4.1) -o dist/window/aion-window scripts/linux-window/aion-window.c
+          gcc -O2 $(pkg-config --cflags gtk+-3.0 webkit2gtk-4.1) scripts/linux-window/aion-window.c -o dist/window/aion-window $(pkg-config --libs gtk+-3.0 webkit2gtk-4.1)
       - name: Verify native window binary
         shell: bash
         run: |
