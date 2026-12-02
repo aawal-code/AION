@@ -13,9 +13,9 @@ cp "$BIN" "$APP/Contents/MacOS/aion"
 chmod 755 "$APP/Contents/MacOS/aion"
 # .icns icon from the existing 1024px PNG
 for s in 16 32 128 256 512; do
-  sips -z "$s" "$s" public/icon-1024.png --out "dist/AION.iconset/icon_${s}x${s}.png" >/dev/null
+  sips -z "$s" "$s" public/brand/icon-1024.png --out "dist/AION.iconset/icon_${s}x${s}.png" >/dev/null
   d=$((s * 2))
-  sips -z "$d" "$d" public/icon-1024.png --out "dist/AION.iconset/icon_${s}x${s}@2x.png" >/dev/null
+  sips -z "$d" "$d" public/brand/icon-1024.png --out "dist/AION.iconset/icon_${s}x${s}@2x.png" >/dev/null
 done
 iconutil -c icns dist/AION.iconset -o "$APP/Contents/Resources/aion.icns"
 cat > "$APP/Contents/Info.plist" <<'P'
