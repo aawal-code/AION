@@ -77,7 +77,7 @@ function css() {
   if ($('#aionClusterCss')) return;
   const s = document.createElement('style'); s.id = 'aionClusterCss';
   s.textContent = `
-  #aionClusterBtn{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0));z-index:9000;border:0;border-radius:999px;padding:10px 14px;font:600 13px system-ui;background:var(--accent,#0a84ff);color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+  #aionClusterBtn{position:fixed;right:14px;bottom:calc(92px + env(safe-area-inset-bottom,0));z-index:9000;border:0;border-radius:999px;padding:10px 14px;font:600 13px system-ui;background:var(--accent,#0a84ff);color:#fff;box-shadow:0 4px 16px rgba(0,0,0,.35)}
   #aionClusterPanel{position:fixed;inset:auto 0 0 0;max-height:80vh;overflow:auto;z-index:9500;background:var(--bg-elevated,#1c1c1e);color:var(--text-primary,#f5f5f7);border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0));box-shadow:0 -8px 32px rgba(0,0,0,.5);font:14px system-ui}
   @media(min-width:700px){#aionClusterPanel{inset:auto 14px 64px auto;width:380px;border-radius:18px}}
   #aionClusterPanel h3{margin:0 0 10px;font-size:16px} #aionClusterPanel .row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(128,128,128,.2)}
