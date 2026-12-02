@@ -2,6 +2,16 @@
 
 Autonomous Interactive Operations Node is an in-development, local-first Windows desktop host with a browser-based companion UI.
 
+## Quick start (any OS, free)
+
+```
+node -v          # needs Node 22+
+npm test         # full suite
+npm start        # prints a one-time owner login link, open it on this machine
+```
+
+Multi-device, master failover, phone install (PWA) and the background service: see [docs/CLUSTER.md](docs/CLUSTER.md).
+
 ## Development status
 
 This source repository is a security-focused development snapshot. It is not a production release.
