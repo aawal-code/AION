@@ -269,6 +269,9 @@ export function isTailscaleAddress(ip) {
  */
 export function isLocalhost(req) {
   if (!req) return false;
+  // A reverse proxy on this machine (Tailscale Serve, nginx) makes remote users look like
+  // loopback. Proxies add these headers, direct local clients do not.
+  if (req.headers?.['x-forwarded-for'] || req.headers?.['tailscale-user-login'] || req.headers?.['forwarded']) return false;
   const remote = getSocketRemoteAddress(req);
   return isLoopbackAddress(remote);
 }

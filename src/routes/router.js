@@ -646,8 +646,9 @@ export function getMobileGatewayHtml(req) {
 export async function handleRequest(req, res) {
   const origin = req.headers?.origin;
   if (origin) {
-    const expectedOrigin = `http://${req.headers.host || 'localhost:5050'}`;
-    if (origin !== expectedOrigin) {
+    const host = req.headers.host || 'localhost:5050';
+    // https is accepted for Tailscale Serve / reverse proxies that terminate TLS in front of AION.
+    if (origin !== `http://${host}` && origin !== `https://${host}`) {
       res.writeHead(403, { 'Content-Type': 'application/json' });
       return res.end(JSON.stringify({ status: 'error', error: 'Cross-origin requests are disabled' }));
     }

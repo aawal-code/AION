@@ -305,7 +305,7 @@ export function startCluster({ port }) {
   const url = process.env.AION_PUBLIC_URL || guessUrl(port);
   node = new ClusterNode({
     dir: DATA_DIR, port, url,
-    name: process.env.AION_NODE_NAME || (process.env.COMPUTERNAME || process.env.HOSTNAME || 'AION node'),
+    name: process.env.AION_NODE_NAME || os.hostname() || 'AION node',
     priority: Number(process.env.AION_NODE_PRIORITY) || 50,
     snapshotProvider: () => appSnapshot(), snapshotApplier: (s) => appApply(s), fingerprint: () => appFingerprint(),
     onRole: (role, prev) => logEvent('CLUSTER', `Role: ${prev || 'start'} -> ${role}`),
