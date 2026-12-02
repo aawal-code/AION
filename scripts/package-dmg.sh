@@ -8,6 +8,9 @@ BIN=dist/aion-mac
 [ "$(uname -s)" = "Darwin" ] || { echo "dmg packaging needs macOS"; exit 1; }
 APP=dist/AION.app
 rm -rf "$APP" dist/dmg dist/aion.dmg dist/AION.iconset
+# macOS runners are short on disk: drop build intermediates we no longer need
+rm -rf node_modules dist/aion.cjs dist/sea-config.json dist/sea.blob
+df -h / /System/Volumes/Data 2>/dev/null || df -h
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" dist/dmg dist/AION.iconset
 cp "$BIN" "$APP/Contents/MacOS/aion"
 chmod 755 "$APP/Contents/MacOS/aion"
