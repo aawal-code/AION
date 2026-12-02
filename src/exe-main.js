@@ -204,6 +204,7 @@ async function setup() {
 async function main() {
   const arg = process.argv[2];
   if (arg === '--daemon') {
+    fs.mkdirSync(HOME, { recursive: true });
     process.chdir(HOME);
     fs.mkdirSync('data', { recursive: true });
     process.env.AION_BIND_HOST = process.env.AION_BIND_HOST || 'tailscale';

@@ -73,6 +73,7 @@ jobs:
           sudo apt-get install -y ./dist/aion-linux.deb
           test -x /usr/bin/aion
           export AION_HOME="$RUNNER_TEMP/aion-home-deb" PORT=5091
+          mkdir -p "$AION_HOME"
           /usr/bin/aion --daemon &
           sleep 8
           curl -fsS -o /dev/null -w "deb index %{http_code}\n" http://127.0.0.1:5091/
@@ -87,6 +88,7 @@ jobs:
           cp -R "/tmp/aion-mnt/AION.app" /tmp/AION.app
           hdiutil detach /tmp/aion-mnt
           export AION_HOME="$RUNNER_TEMP/aion-home-app" PORT=5091
+          mkdir -p "$AION_HOME"
           /tmp/AION.app/Contents/MacOS/aion --daemon &
           sleep 8
           curl -fsS -o /dev/null -w "app index %{http_code}\n" http://127.0.0.1:5091/
