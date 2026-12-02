@@ -54,7 +54,7 @@ Use focused Conventional Commits, keep runtime state and credentials out of Git,
 
 ## One-file install (aion.exe / aion-mac / aion-linux)
 
-Download the file for your system from the GitHub Actions "Build executables" run (artifacts) and run it. It:
+Download the file for your system from the "exe-latest" pre-release on GitHub and run it. It:
 1. copies itself to `%LOCALAPPDATA%\AION` (Windows), `~/Library/Application Support/AION` (Mac) or `~/.local/share/aion` (Linux),
 2. starts the host in the background at every login (Windows: HKCU Run, no admin; Mac: LaunchAgent; Linux: systemd user service),
 3. installs Tailscale if missing (Windows via winget, one admin prompt; Mac/Linux: install from tailscale.com),
